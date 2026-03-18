@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Syntec Check-In</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Outfit:wght@600;700;800&display=swap');
+
+        :root {
+            --black: #000000;
+            --dark: #0A0A0A;
+            --card-bg: #111111;
+            --green: #3DDC84;
+            --green-light: #5CF5A0;
+            --green-glow: rgba(61, 220, 132, 0.25);
+            --white: #FFFFFF;
+            --grey: #888888;
+            --success: #3DDC84;
+            --error: #FF4D4D;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--black);
+            color: var(--white);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 600px;
+            height: 600px;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle, rgba(61, 220, 132, 0.06) 0%, transparent 70%);
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .container {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 420px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            justify-content: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 56px;
+        }
+
+        .logo-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 20px;
+        }
+
+        .logo-icon img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .brand-name {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 800;
+            font-size: 28px;
+            letter-spacing: 6px;
+            text-transform: uppercase;
+        }
+
+        .brand-name .syn { color: var(--white); }
+        .brand-name .tec { color: var(--green); }
+
+        .brand-sub {
+            font-size: 11px;
+            color: var(--grey);
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 6px;
+        }
+
+        /* States */
+        .state { display: none; width: 100%; text-align: center; }
+        .state.active { display: block; animation: fadeUp 0.4s ease; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Loading */
+        .loading-ring {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            border: 3px solid var(--card-bg);
+            border-top-color: var(--green);
+            animation: spin 0.7s linear infinite;
+            margin: 0 auto 28px;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .loading-text {
+            font-size: 16px;
+            color: var(--grey);
+            letter-spacing: 1px;
+        }
+
+        /* Success */
+        .success-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--green);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 32px;
+            box-shadow: 0 0 60px var(--green-glow), 0 0 120px rgba(61, 220, 132, 0.1);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0); opacity: 0; }
+            60% { transform: scale(1.1); }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .success-circle svg {
+            width: 48px;
+            height: 48px;
+            stroke: var(--black);
+            stroke-width: 3.5;
+            fill: none;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            stroke-dasharray: 100;
+            stroke-dashoffset: 100;
+            animation: drawCheck 0.5s ease 0.3s forwards;
+        }
+
+        @keyframes drawCheck { to { stroke-dashoffset: 0; } }
+
+        .success-label {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 24px;
+            color: var(--green);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .checkin-time {
+            font-size: 14px;
+            color: var(--grey);
+            margin-top: 4px;
+        }
+
+        .pulse-ring {
+            position: absolute;
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 2px solid var(--green);
+            animation: pulse 1.5s ease-out 0.2s;
+            opacity: 0;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.6; }
+            100% { transform: scale(2.2); opacity: 0; }
+        }
+
+        .success-icon-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 32px;
+        }
+
+        /* Error */
+        .error-circle {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: var(--error);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 32px;
+            box-shadow: 0 0 60px rgba(255, 77, 77, 0.25);
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .error-circle svg {
+            width: 40px;
+            height: 40px;
+            stroke: var(--black);
+            stroke-width: 3.5;
+            fill: none;
+            stroke-linecap: round;
+        }
+
+        .error-label {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 700;
+            font-size: 22px;
+            color: var(--error);
+            margin-bottom: 10px;
+        }
+
+        .error-message {
+            font-size: 14px;
+            color: var(--grey);
+            line-height: 1.6;
+            max-width: 280px;
+            margin: 0 auto;
+        }
+
+        /* Waiting */
+        .waiting-icon {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            border: 2px solid #222;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 32px;
+        }
+
+        .waiting-icon svg {
+            width: 40px;
+            height: 40px;
+            fill: #333;
+        }
+
+        .waiting-label {
+            font-family: 'Outfit', sans-serif;
+            font-weight: 600;
+            font-size: 18px;
+            color: #555;
+            margin-bottom: 8px;
+        }
+
+        .waiting-message {
+            font-size: 13px;
+            color: #444;
+            line-height: 1.5;
+        }
+
+        /* Footer */
+        .footer {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            right: 0;
+            text-align: center;
+        }
+
+        .footer-text {
+            font-size: 10px;
+            color: #333;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo-icon">
+                <img src="data:image/png;base64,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" alt="Syntec">
+            </div>
+            <div class="brand-name">
+                <span class="syn">SYN</span><span class="tec">TEC</span>
+            </div>
+            <div class="brand-sub">Membership System</div>
+        </div>
+
+        <!-- No card -->
+        <div id="state-waiting" class="state">
+            <div class="waiting-icon">
+                <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 18H4V4h16v16zM18 6H6v5h12V6z"/></svg>
+            </div>
+            <div class="waiting-label">No Card Detected</div>
+            <div class="waiting-message">Tap an NFC membership card to check in.</div>
+        </div>
+
+        <!-- Loading -->
+        <div id="state-loading" class="state">
+            <div class="loading-ring"></div>
+            <div class="loading-text">Checking in...</div>
+        </div>
+
+        <!-- Success -->
+        <div id="state-success" class="state">
+            <div class="success-icon-wrap">
+                <div class="pulse-ring"></div>
+                <div class="success-circle">
+                    <svg viewBox="0 0 24 24"><polyline points="4 12 9 17 20 6"/></svg>
+                </div>
+            </div>
+            <div class="success-label">Check-in Successful</div>
+            <div class="checkin-time" id="checkin-time"></div>
+        </div>
+
+        <!-- Error -->
+        <div id="state-error" class="state">
+            <div class="error-circle">
+                <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </div>
+            <div class="error-label">Check-in Failed</div>
+            <div class="error-message" id="error-message">Something went wrong. Please try tapping the card again.</div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-text">Powered by Syntec Privacy Protection</div>
+    </div>
+
+    <script>
+        // ============================================
+        // CONFIGURATION
+        // Points to Netlify function — no more CORS!
+        // ============================================
+        const WEBHOOK_URL = '/.netlify/functions/checkin';
+        // ============================================
+
+        function showState(id) {
+            document.querySelectorAll('.state').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function getCardUID() {
+            return new URLSearchParams(window.location.search).get('card_uid');
+        }
+
+        function formatTime() {
+            return new Date().toLocaleString('en-TT', {
+                weekday: 'short', month: 'short', day: 'numeric',
+                hour: 'numeric', minute: '2-digit', hour12: true
+            });
+        }
+
+        async function checkIn(uid) {
+            showState('state-loading');
+            try {
+                const res = await fetch(WEBHOOK_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ card_uid: uid })
+                });
+                if (!res.ok) throw new Error('Failed');
+                document.getElementById('checkin-time').textContent = formatTime();
+                showState('state-success');
+                setTimeout(() => {
+                    showState('state-waiting');
+                    window.history.replaceState({}, '', window.location.pathname);
+                }, 5000);
+            } catch (e) {
+                document.getElementById('error-message').textContent = 'Could not complete check-in. Please try again.';
+                showState('state-error');
+                setTimeout(() => {
+                    showState('state-waiting');
+                    window.history.replaceState({}, '', window.location.pathname);
+                }, 5000);
+            }
+        }
+
+        const uid = getCardUID();
+        if (uid) checkIn(uid);
+        else showState('state-waiting');
+    </script>
+</body>
+</html>
